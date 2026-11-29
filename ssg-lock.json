@@ -1,0 +1,8 @@
+{
+  "engine": "shiroa-typst",
+  "packages": {
+    "shiroa": "0.4.0-rc2",
+    "typst": "0.15.1",
+    "mermaid": "12.3.0"
+  }
+}

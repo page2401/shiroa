@@ -1,0 +1,48 @@
+name: Deploy Shiroa (Typst) to page branch
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages-shiroa
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+
+      - name: Install CJK fonts for Typst SVG frames
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fontconfig
+          fc-cache -f
+
+      - name: Install Shiroa v0.4.0-rc2 binary
+        run: |
+          curl -fsSL https://github.com/Myriad-Dreamin/shiroa/releases/download/v0.4.0-rc2/shiroa-x86_64-unknown-linux-gnu.tar.gz | sudo tar -xz --strip-components=1 -C /usr/local/bin
+          shiroa --version
+
+      - name: Build Shiroa static HTML site
+        run: |
+          shiroa build --mode static-html --path-to-root /shiroa/ -d dist
+          mkdir -p dist/vendor
+          cp vendor/mermaid.min.js dist/vendor/mermaid.min.js
+          touch dist/.nojekyll
+
+      - name: Publish static output to orphan page branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: dist
+          publish_branch: page
+          force_orphan: true
+          commit_message: "deploy(page): build from ${{ github.sha }}"
